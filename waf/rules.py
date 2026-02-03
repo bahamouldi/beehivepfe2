@@ -188,6 +188,25 @@ LDAP_PATTERNS = [
     r"\|\(uid=",  # |uid= OR injection
     r"\bunionall\b",  # LDAP union
     r"\bnull\)\(",  # Null termination
+    # NEW: Additional LDAP injection patterns (fix for bypass)
+    r"\*\(\)\|\&",  # *()|& - common LDAP test payload
+    r"\(\*\)\(\|",  # (*)(| pattern
+    r"\)\(\&\(",  # )(&( AND injection
+    r"\|\s*\(",  # | ( OR with space
+    r"\&\s*\(",  # & ( AND with space
+    r"\(\s*\|",  # ( | opening with OR
+    r"\(\s*\&",  # ( & opening with AND
+    r"\)\s*\)",  # ) ) double close (injection attempt)
+    r"\(\s*\(",  # ( ( double open (injection attempt)
+    r"\*\s*\)",  # * ) wildcard close
+    r"\)\s*\*",  # ) * close wildcard
+    r"cn=\*",  # cn=* wildcard search
+    r"uid=\*",  # uid=* wildcard search  
+    r"\(mail=",  # (mail= attribute injection
+    r"\(memberOf=",  # (memberOf= group injection
+    r"\(userPassword=",  # (userPassword= password access
+    r"\(sn=",  # (sn= surname attribute
+    r"\(givenName=",  # (givenName= attribute
 ]
 
 # ==================== NOSQL INJECTION PATTERNS ====================
@@ -330,6 +349,30 @@ PROTOTYPE_POLLUTION_PATTERNS = [
     r"_\.defaultsDeep\s*\(",  # Lodash defaultsDeep
 ]
 
+# ==================== JWT BYPASS PATTERNS ====================
+JWT_BYPASS_PATTERNS = [
+    r"eyJ[A-Za-z0-9_-]*\.eyJ[A-Za-z0-9_-]*\.",  # JWT format detection for inspection
+    r'"alg"\s*:\s*"none"',  # alg:none bypass
+    r'"alg"\s*:\s*"None"',  # alg:None variant
+    r'"alg"\s*:\s*"NONE"',  # alg:NONE variant
+    r'"alg"\s*:\s*"nOnE"',  # Case variation
+    r"alg.*none",  # Loose alg:none
+    r'"typ"\s*:\s*"none"',  # typ:none
+    # JWT algorithm confusion attacks
+    r'"alg"\s*:\s*"HS256".*admin.*true',  # Admin claim with weak alg
+    r'"admin"\s*:\s*true',  # Admin claim injection
+    r'"role"\s*:\s*"admin"',  # Role claim injection
+    r'"isAdmin"\s*:\s*true',  # isAdmin claim injection
+]
+
+# ==================== HEX ENCODING BYPASS PATTERNS ====================
+HEX_BYPASS_PATTERNS = [
+    r"^[0-9a-fA-F]{20,}$",  # Long hex string (potential encoded payload)
+    r"27204f5220312f312d2d",  # Hex for ' OR 1=1--
+    r"3c7363726970743e",  # Hex for <script>
+    r"3c2f7363726970743e",  # Hex for </script>
+]
+
 # ==================== BRUTE FORCE PATTERNS ====================
 BRUTE_PATTERNS = [
     r"(login|password).*(\d{6,})",
@@ -373,6 +416,10 @@ for p in DESERIALIZATION_PATTERNS:
     _default_compiled.append((re.compile(p, re.IGNORECASE), 'deserialization'))
 for p in PROTOTYPE_POLLUTION_PATTERNS:
     _default_compiled.append((re.compile(p, re.IGNORECASE), 'prototype-pollution'))
+for p in JWT_BYPASS_PATTERNS:
+    _default_compiled.append((re.compile(p, re.IGNORECASE), 'jwt-bypass'))
+for p in HEX_BYPASS_PATTERNS:
+    _default_compiled.append((re.compile(p, re.IGNORECASE), 'hex-encoding'))
 for p in BRUTE_PATTERNS:
     _default_compiled.append((re.compile(p, re.IGNORECASE), 'brute'))
 
